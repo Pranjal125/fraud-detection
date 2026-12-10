@@ -1,27 +1,102 @@
-Phase 1 Goal
-
-Get a fraud dataset → train an XGBoost model → track it with MLflow → serve it via FastAPI → simple dashboard.
-
-data/ → the fraud dataset (raw CSVs)
-notebooks/ → Jupyter notebooks for exploring the data
-src/ → the actual Python code (training, API)
-models/ → where the trained model gets saved
-
-This dataset has ~284k credit card transactions. Each has: Time (when), V1-V28 (anonymized features hidden for privacy via PCA), Amount (dollar value), and Class (the answer: 0 = normal, 1 = fraud). We use Time, V1-V28, and Amount as features to predict Class (fraud or not) — a binary classification problem. Fraud is very rare (~0.17%), which is the key challenge.
 
 
-train,py
-X = all columns except Class (Time, V1-V28, Amount) → the features (inputs the model looks at)
-y = just the Class column → the label (the answer: fraud or not)
-df.drop("Class", axis=1) → "give me the dataframe without the Class column"
+# Real-Time Fraud Detection System
 
-The key parameters
-test_size=0.2 → 20% goes to testing, 80% to training (a standard split)
-random_state=42 → makes the random split reproducible (you get the same split every time you run — important for consistent results)
-stratify=y → crucial for imbalanced data! It ensures both the train and test sets have the same fraud ratio (0.17%). Without this, the tiny fraud cases might randomly all land in one set, leaving the other with almost none. Stratify keeps the balance even.
+A machine learning system that detects fraudulent credit card transactions in real-time. Built to demonstrate an end-to-end ML pipeline — from data processing and model training to real-time scoring and deployment.
 
-after dividing the data into 80-20 train-test 
-(venv) pranjalmahajan@Pranjals-MacBook-Air fraud-detection % python src/train.py
-Data loaded: (284807, 31)
-Features: (284807, 30) Label: (284807,)
-Train size: (227845, 30) Test size: (56962, 30)
+## Problem
+
+Payment systems must decide in milliseconds whether a transaction is fraudulent. Missed fraud causes financial losses; false alarms block legitimate customers. The core challenge is **severe class imbalance** — fraud makes up only ~0.17% of transactions — which makes naive models (and metrics like accuracy) useless.
+
+## What This Project Does
+
+- Trains a fraud classification model that handles extreme class imbalance
+- Evaluates it with appropriate metrics (Precision, Recall, PR-AUC — not accuracy)
+- Serves the model for real-time transaction scoring
+- (Planned) Streams transactions through Kafka to simulate live traffic
+
+## Tech Stack & Why Each Component
+
+| Component | Why it's used |
+|-----------|---------------|
+| **XGBoost** | Fraud scoring is a tabular classification problem; gradient-boosted trees are the industry standard |
+| **MLflow** | Tracks experiments and model versions across training runs |
+| **FastAPI** | Serves the trained model as a real-time scoring API |
+| **Kafka** *(planned)* | Transactions arrive continuously; fraud must be caught in real-time |
+| **Spark Structured Streaming** *(planned)* | Computes real-time features from the transaction stream |
+| **Docker** | Containerizes the application for reproducible deployment |
+
+## Dataset
+
+[Credit Card Fraud Detection](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) — ~284,000 real anonymized transactions, with only 492 (0.17%) labeled as fraud. Features are PCA-anonymized (V1–V28) plus Time and Amount.
+
+## Handling Class Imbalance
+
+Fraud is extremely rare, so the project:
+- Uses `scale_pos_weight` in XGBoost to weight the rare fraud class
+- Evaluates with **PR-AUC, Precision, and Recall** instead of accuracy
+- Stratifies the train/test split to preserve the fraud ratio
+
+## Progress
+
+### Phase 1 — Model Training & Serving (in progress)
+- [x] Project setup (environment, structure, dependencies)
+- [x] Data loading and exploration
+- [x] Analyzed class imbalance (0.17% fraud)
+- [x] Train/test split (stratified)
+- [ ] Train XGBoost model with imbalance handling
+- [ ] Evaluate with PR-AUC, Precision, Recall
+- [ ] Track experiments with MLflow
+- [ ] Serve model via FastAPI
+- [ ] Simple dashboard
+
+### Phase 2 — Streaming (planned)
+- [ ] Kafka ingestion of transactions
+- [ ] Spark Structured Streaming for real-time features
+- [ ] Great Expectations for data validation
+
+### Phase 3 — Deployment (planned)
+- [ ] Dockerize the application
+- [ ] Deploy to AWS with Terraform (IaC)
+
+## Project Structure
+
+```
+fraud-detection/
+├── data/            # dataset (gitignored — too large)
+├── notebooks/       # data exploration
+├── src/             # training and API code
+├── models/          # trained models (gitignored)
+├── requirements.txt
+└── README.md
+```
+
+## Setup
+
+1. Clone the repository
+   ```bash
+   git clone https://github.com/Pranjal125/fraud-detection.git
+   cd fraud-detection
+   ```
+
+2. Create and activate a virtual environment
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   ```
+
+3. Install dependencies
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Download the dataset from Kaggle and place `creditcard.csv` in the `data/` folder
+
+5. Train the model
+   ```bash
+   python src/train.py
+   ```
+
+## Status
+
+🚧 **In active development** — Phase 1 in progress.
