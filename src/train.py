@@ -21,3 +21,28 @@ X_train, X_test, y_train, y_test = train_test_split(
     stratify=y              # keep the same fraud ratio in both sets
 )
 print("Train size:", X_train.shape, "Test size:", X_test.shape)
+
+# 4. Calculate the imbalance weight
+# scale_pos_weight = (number of normal) / (number of fraud)
+scale = (y_train == 0).sum() / (y_train == 1).sum()
+print("Scale pos weight:", scale)
+
+# 5. Train the XGBoost model
+model = XGBClassifier(
+    scale_pos_weight=scale,     # pay MORE attention to the rare fraud class
+    eval_metric="aucpr",        # use PR-AUC (good for imbalanced data)
+    random_state=42
+)
+model.fit(X_train, y_train)     # the model LEARNS the fraud patterns
+print("Model trained!")
+
+# 6. Make predictions on the TEST set (data the model never saw)
+y_pred = model.predict(X_test)                    # predicted labels (0 or 1)
+y_pred_proba = model.predict_proba(X_test)[:, 1]  # predicted fraud probability
+
+# 7. Evaluate with the RIGHT metrics (not accuracy!)
+print("\n=== Classification Report ===")
+print(classification_report(y_test, y_pred))
+
+print("ROC-AUC:", roc_auc_score(y_test, y_pred_proba))
+print("PR-AUC:", average_precision_score(y_test, y_pred_proba))

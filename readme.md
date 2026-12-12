@@ -1,5 +1,3 @@
-
-
 # Real-Time Fraud Detection System
 
 A machine learning system that detects fraudulent credit card transactions in real-time. Built to demonstrate an end-to-end ML pipeline — from data processing and model training to real-time scoring and deployment.
@@ -14,6 +12,19 @@ Payment systems must decide in milliseconds whether a transaction is fraudulent.
 - Evaluates it with appropriate metrics (Precision, Recall, PR-AUC — not accuracy)
 - Serves the model for real-time transaction scoring
 - (Planned) Streams transactions through Kafka to simulate live traffic
+
+## Results
+
+Trained an XGBoost model on ~228K transactions, evaluated on ~57K unseen transactions:
+
+| Metric | Score |
+|--------|-------|
+| **Recall (fraud)** | 0.84 — catches 84% of actual fraud |
+| **Precision (fraud)** | 0.88 — 88% of flagged transactions are truly fraud |
+| **PR-AUC** | 0.88 |
+| **ROC-AUC** | 0.97 |
+
+> Accuracy was 99.8%, but that's misleading given the imbalance — the meaningful metrics are Recall, Precision, and PR-AUC.
 
 ## Tech Stack & Why Each Component
 
@@ -33,7 +44,7 @@ Payment systems must decide in milliseconds whether a transaction is fraudulent.
 ## Handling Class Imbalance
 
 Fraud is extremely rare, so the project:
-- Uses `scale_pos_weight` in XGBoost to weight the rare fraud class
+- Uses `scale_pos_weight` (~577) in XGBoost to weight the rare fraud class
 - Evaluates with **PR-AUC, Precision, and Recall** instead of accuracy
 - Stratifies the train/test split to preserve the fraud ratio
 
@@ -44,9 +55,10 @@ Fraud is extremely rare, so the project:
 - [x] Data loading and exploration
 - [x] Analyzed class imbalance (0.17% fraud)
 - [x] Train/test split (stratified)
-- [ ] Train XGBoost model with imbalance handling
-- [ ] Evaluate with PR-AUC, Precision, Recall
+- [x] Train XGBoost model with imbalance handling
+- [x] Evaluate with PR-AUC, Precision, Recall (PR-AUC: 0.88)
 - [ ] Track experiments with MLflow
+- [ ] Save trained model
 - [ ] Serve model via FastAPI
 - [ ] Simple dashboard
 
@@ -99,4 +111,4 @@ fraud-detection/
 
 ## Status
 
-🚧 **In active development** — Phase 1 in progress.
+🚧 **In active development** — Phase 1 (model training complete; serving in progress).
