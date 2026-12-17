@@ -2,6 +2,7 @@ import json
 import numpy as np
 from kafka import KafkaConsumer
 from xgboost import XGBClassifier
+from validation import validate_transaction
 
 # 1. Load the trained model
 model = XGBClassifier()
@@ -19,16 +20,18 @@ print("Consumer started. Waiting for transactions...\n")
 
 # 3. Read each transaction and score it in real-time
 for message in consumer:
-    transaction = message.value           # the incoming transaction (dict of features)
+    transaction = message.value
     
-    # convert the features into the array the model expects
+    # VALIDATE before scoring (NEW)
+    if not validate_transaction(transaction):
+        print(f"⚠️  REJECTED: invalid transaction (failed validation)")
+        continue   # skip this one, don't score it
+    
+    # valid → score it
     features = np.array(list(transaction.values())).reshape(1, -1)
-    
-    # predict fraud probability
     fraud_prob = float(model.predict_proba(features)[0][1])
     is_fraud = fraud_prob >= 0.5
     
-    # show the result
     if is_fraud:
         print(f"🚨 FRAUD detected! probability: {fraud_prob:.3f}")
     else:
