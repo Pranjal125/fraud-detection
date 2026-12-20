@@ -44,14 +44,3 @@ def validate_transaction(transaction: dict) -> bool:
     return results.success
 
 
-# quick test
-if __name__ == "__main__":
-    # a valid transaction (30 features)
-    good = {col: 0.0 for col in EXPECTED_COLUMNS}
-    good["Amount"] = 100.0
-    print("Valid transaction passes?", validate_transaction(good))
-
-    # a bad transaction (negative amount)
-    bad = {col: 0.0 for col in EXPECTED_COLUMNS}
-    bad["Amount"] = -50.0
-    print("Bad transaction (negative amount) passes?", validate_transaction(bad))
